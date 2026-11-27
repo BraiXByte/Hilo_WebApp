@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilo — Asistente Personal Inteligente</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+  <button class="menu-btn" id="menu-btn" aria-label="Abrir menú">☰</button>
+  <div class="brand">
+    <img src="{{ url_for('static', filename='img/logo_hilo.png') }}" alt="Logo de Hilo">
+    <h1>HILO</h1>
+  </div>
+  <span class="status-badge" id="status-badge">Revisando…</span>
+  <button class="theme-btn" id="theme-btn" aria-label="Cambiar modo claro u oscuro">🌙 Modo Oscuro</button>
+</header>
+
+<!-- Menú lateral (pantalla 6) -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<nav class="drawer" id="drawer" aria-label="Menú principal">
+  <button class="close" id="drawer-close" aria-label="Cerrar menú">✕</button>
+  <h2>Menú</h2>
+  <button class="link" data-nav="chat">＋ Nueva petición</button>
+  <button class="link" data-nav="tutorials">Tutoriales</button>
+  <button class="link" data-nav="options">Opciones</button>
+  <button class="link" id="drawer-export">⬇ Exportar mis datos (JSON)</button>
+  <button class="link" id="drawer-import-btn">⬆ Importar desde otro teléfono</button>
+  <input type="file" id="import-file" accept="application/json,.json" class="sr-only" aria-label="Archivo JSON para importar">
+</nav>
+
+<main>
+  <!-- Pantallas 1 y 2: Home claro / oscuro -->
+  <section class="view active" id="view-home">
+    <h2>¿En qué te ayudaré hoy?</h2>
+    <p class="lead">Hola <span id="home-name">Juan</span>, pregúntame con tus palabras. Te respondo paso a paso, sin tecnicismos.</p>
+    <div class="card">
+      <label for="home-input" class="sr-only">Inicia la conversación</label>
+      <input class="big-input" id="home-input" type="text" placeholder="Inicia la conversación…" autocomplete="off">
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="home-send">Preguntar</button>
+      </div>
+      <div class="example-chips">
+        <button data-example="Quiero tramitar mi licencia de conducir">🪪 Quiero tramitar mi licencia de conducir</button>
+        <button data-example="donde puedo sacar dinero de mi tarjeta bienestar">💳 ¿Dónde puedo sacar dinero de mi tarjeta Bienestar?</button>
+        <button data-example="tengo citas para esta semana?">🏥 ¿Tengo citas para esta semana?</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn secondary" data-nav="tutorials">Tutoriales</button>
+      <button class="btn secondary" data-nav="options">Opciones</button>
+    </div>
+    <p class="hint" id="home-hint"></p>
+  </section>
+
+  <!-- Pantallas 3, 4 y 5: Chat -->
+  <section class="view" id="view-chat">
+    <h2>Conversación</h2>
+    <div id="chat-log" aria-live="polite"></div>
+    <div class="chat-input-row">
+      <label for="chat-input" class="sr-only">Escribe tu pregunta</label>
+      <input class="big-input" id="chat-input" type="text" placeholder="Escribe tu pregunta…" autocomplete="off">
+      <button class="btn" id="chat-send">Enviar</button>
+    </div>
+    <div class="save-row">
+      <button class="btn secondary small" id="save-last">💾 Guardar última respuesta como tutorial</button>
+    </div>
+  </section>
+
+  <!-- Pantalla 7: Tutoriales -->
+  <section class="view" id="view-tutorials">
+    <h2>Estos son todos los Tutoriales que tienes ahora mismo guardados</h2>
+    <div class="tut-grid" id="tut-grid"></div>
+    <div class="card" id="tut-detail" style="display:none"></div>
+    <div class="card">
+      <label for="tut-create">Crear un tutorial…</label>
+      <input type="text" id="tut-create-title" placeholder="Título, por ejemplo: ¿Cómo pedir por Mercado Libre?">
+      <label for="tut-create-steps" class="sr-only">Pasos del tutorial, uno por línea</label>
+      <textarea id="tut-create-steps" placeholder="Escribe los pasos, uno por línea."></textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="tut-create-btn">Guardar tutorial</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pantalla 8: Opciones / perfil -->
+  <section class="view" id="view-options">
+    <h2>Esta es la información que puedo cambiar…</h2>
+    <div class="card">
+      <div class="profile-block">
+        <h3>¿Quién soy?</h3>
+        <p><strong>Nombre:</strong> <span id="opt-name"></span></p>
+        <p><strong>Trato:</strong> <span id="opt-trato"></span></p>
+        <p><strong>Edad:</strong> <span id="opt-age"></span> años</p>
+        <p><strong>Ciudad:</strong> <span id="opt-city"></span></p>
+        <p><strong>Escolaridad:</strong> <span id="opt-escolaridad"></span></p>
+        <p><strong>Pensión:</strong> <span id="opt-pension"></span></p>
+      </div>
+      <div class="profile-block">
+        <h3>Lo que prefiero</h3>
+        <p id="opt-preference"></p>
+      </div>
+      <div class="profile-block">
+        <h3>Lo importante</h3>
+        <p id="opt-important"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Cambiar información…</h3>
+      <form id="profile-form">
+        <label for="f-name">Nombre</label>
+        <input type="text" id="f-name" name="name">
+        <label for="f-trato">¿Cómo quieres que te llame? (trato)</label>
+        <input type="text" id="f-trato" name="trato">
+        <label for="f-age">Edad</label>
+        <input type="number" id="f-age" name="age" min="1" max="120">
+        <label for="f-escolaridad">Escolaridad</label>
+        <input type="text" id="f-escolaridad" name="escolaridad" placeholder="Por ejemplo: Primaria, Secundaria…">
+        <label for="f-city">Ciudad</label>
+        <input type="text" id="f-city" name="city">
+        <label for="f-preference">Lo que prefiero</label>
+        <textarea id="f-preference" name="preference"></textarea>
+        <label for="f-important">Lo importante</label>
+        <textarea id="f-important" name="important"></textarea>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" type="submit">Guardar cambios</button>
+        </div>
+      </form>
+      <p class="hint" id="profile-saved"></p>
+    </div>
+    <div class="card">
+      <h3>Migrar a otro teléfono</h3>
+      <p>Exporta tus datos a un archivo JSON y ábrelo en el otro teléfono con “Importar desde otro teléfono”.</p>
+      <div class="migrate-row">
+        <button class="btn secondary small" id="export-btn">⬇ Exportar mis datos</button>
+        <button class="btn secondary small" id="import-btn2">⬆ Importar datos</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="Navegación principal">
+  <button data-nav="home" class="active">🏠 Inicio</button>
+  <button data-nav="chat">💬 Chat</button>
+  <button data-nav="tutorials">📚 Tutoriales</button>
+  <button data-nav="options">⚙️ Opciones</button>
+</nav>
+
+<!-- Onboarding: primera vez -->
+<div class="onboarding" id="onboarding">
+  <div class="card">
+    <h2>¡Hola! Soy Hilo 👋</h2>
+    <p class="lead">¿Es la primera vez que trabajamos juntos?</p>
+    <div class="row">
+      <button class="btn" id="onb-yes">Sí, es la primera vez</button>
+      <button class="btn secondary" id="onb-no">No, ya nos conocemos</button>
+    </div>
+    <div id="onb-setup" style="display:none;margin-top:16px">
+      <p>Cuéntame un poco de ti para ayudarte mejor. Puedes dejar en blanco lo que no quieras decir.</p>
+      <form id="onb-form">
+        <label for="o-name">Tu nombre</label>
+        <input type="text" id="o-name" value="Juan">
+        <label for="o-trato">¿Cómo quieres que te llame?</label>
+        <input type="text" id="o-trato" value="Juan">
+        <label for="o-age">Edad</label>
+        <input type="number" id="o-age" value="68" min="1" max="120">
+        <label for="o-city">Ciudad</label>
+        <input type="text" id="o-city" value="CDMX">
+        <div class="row" style="margin-top:16px">
+          <button class="btn" type="submit">Empezar con Hilo</button>
+        </div>
+      </form>
+    </div>
+    <div class="migrate-row">
+      <button class="btn secondary small" id="onb-import">⬆ Vengo de otro teléfono: importar mis datos</button>
+    </div>
+    <p class="hint">Tus datos se guardan en tu teléfono y en este servidor. Nada se comparte sin que tú lo pidas.</p>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
